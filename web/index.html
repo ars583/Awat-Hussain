@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATune by AWAT</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: #10151f;
+    color: #fff;
+    font-family: Arial, sans-serif;
+}
+header {
+    background: #192333;
+    padding: 22px;
+    border-bottom: 2px solid #00bcd4;
+}
+header h1 { margin: 0; color: #00d5ff; }
+main { max-width: 1100px; margin: 35px auto; padding: 20px; }
+h2 { color: #00d5ff; }
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+    gap: 18px;
+}
+.card {
+    background: #1c2838;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #34465e;
+}
+button {
+    background: #00bcd4;
+    color: #07131c;
+    border: 0;
+    padding: 12px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+input { margin: 15px 0; max-width: 100%; }
+#result { color: #7eeaff; overflow-wrap: anywhere; }
+footer { text-align:center; padding:30px; color:#8795a8; }
+</style>
+</head>
+<body>
+
+<header>
+<h1>ATune by AWAT</h1>
+<p>Professional ECU File Analysis Platform</p>
+</header>
+
+<main>
+<h2>ECU Tuning Dashboard</h2>
+
+<div class="grid">
+<div class="card">
+<h3>BIN / HEX Editor</h3>
+<p>Manage ECU binary files.</p>
+</div>
+
+<div class="card">
+<h3>ECU Identification</h3>
+<p>Identify supported ECU file formats.</p>
+</div>
+
+<div class="card">
+<h3>File Comparison</h3>
+<p>Compare original and modified files.</p>
+</div>
+
+<div class="card">
+<h3>File Verification</h3>
+<p>Verify file integrity using SHA256.</p>
+</div>
+</div>
+
+<div class="card" style="margin-top:25px">
+<h2>Upload ECU File</h2>
+<input type="file" id="ecuFile" accept=".bin,.hex,.ori,.mod">
+<br>
+<button onclick="uploadFile()">Upload File</button>
+<p id="result">Waiting for file...</p>
+</div>
+
+</main>
+
+<footer>
+ATune by AWAT | ECU Software Platform
+</footer>
+
+<script>
+async function uploadFile() {
+    const file = document.getElementById("ecuFile").files[0];
+    const result = document.getElementById("result");
+
+    if (!file) {
+        result.textContent = "Please select a file.";
+        return;
+    }
+
+    result.textContent = "Preparing file...";
+
+    try {
+        const form = new FormData();
+        form.append("file", file);
+
+        const response = await fetch("/api/files", {
+            method: "POST",
+            body: form
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Upload failed");
+        }
+
+        result.textContent =
+            "Upload successful. Size: " + data.size_bytes +
+            " bytes. SHA256: " + data.sha256;
+
+    } catch (error) {
+        result.textContent = "Error: " + error.message;
+    }
+}
+</script>
+
+</body>
+</html>
