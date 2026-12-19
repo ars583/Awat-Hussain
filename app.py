@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data" / "uploads"
-WEB_DIR = BASE_DIR.parent / "web"
+WEB_DIR = BASE_DIR / "web"
 MAX_FILE_SIZE = 32 * 1024 * 1024  # 32 MiB starter limit
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
