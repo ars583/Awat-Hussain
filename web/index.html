@@ -14,7 +14,7 @@
 <h2>ECU Tuning Dashboard</h2>
 <div class="grid">
 <div class="card"><h3>BIN / HEX Editor</h3><p>Open, inspect, search and edit binary files.</p></div>
-<div class="card"><h3>ECU Identification</h3><p>Identify supported ECU file formats.</p></div>
+<div class="card"><h3>ECU Identification</h3><p>Analyze uploaded files and report verified identification evidence.</p></div>
 <div class="card"><h3>File Comparison</h3><p>Compare original and modified files.</p></div>
 <div class="card"><h3>File Verification</h3><p>Verify file integrity using SHA256.</p></div>
 </div>
@@ -40,6 +40,42 @@
 <div class="notice">Caution: ECU binary changes can damage a control unit or vehicle. This editor is a raw byte editor only; it does not identify calibration maps, calculate ECU checksums, or validate safe ECU operation. Work on a backup and verify files with appropriate manufacturer-specific tools.</div>
 <div class="hex-wrap"><table class="hex-table"><thead><tr><th>Offset</th><th>Hex bytes (16 per row)</th><th>ASCII</th></tr></thead><tbody id="hexBody"><tr><td colspan="3" class="muted">Open a file to display its contents.</td></tr></tbody></table></div>
 </section>
+<section class="card" id="ecuIdentification">
+<h2>ECU Identification</h2>
+<p class="muted">Analyze A2L, Intel HEX, raw BIN/ROM, Motorola S-record and OLS-related files locally in your browser. A2L metadata is extracted; HEX and S-record structure is checked. Proprietary OLS files are inspected for recognizable metadata, while exported CSV/JSON map data can be previewed. Manufacturer and ECU family are never guessed.</p>
+<div class="toolbar">
+<label>A2L description file <input type="file" id="a2lFile" accept=".a2l,.A2L,.txt"></label>
+<label>HEX / Intel HEX file <input type="file" id="identifyFile" accept=".hex,.HEX,.ihx,.ihex"></label>
+<label>BIN / ROM file <input type="file" id="binIdentifyFile" accept=".bin,.rom,.ori,.mod,.dat"></label>
+<label>S-record file <input type="file" id="srecIdentifyFile" accept=".s19,.srec,.mot,.s28,.s37"></label>
+<label>OLS project / exported map data <input type="file" id="olsFile" accept=".ols,.csv,.json,.txt"></label>
+</div>
+<div class="toolbar">
+<label>Engine type
+<select id="engineType" style="padding:9px;border-radius:5px;background:#0e1724;color:#fff;border:1px solid #52647a">
+<option value="Unknown">Not specified</option><option value="Petrol">Petrol</option><option value="Diesel">Diesel</option><option value="Other">Other</option>
+</select></label>
+<button id="identifyBtn">Analyze A2L / HEX / BIN / S19 / OLS</button>
+</div>
+<div id="identifyStatus" aria-live="polite" class="muted">Choose an A2L file, a HEX file, or both.</div>
+<div id="identifyResults" hidden style="margin-top:14px">
+<div class="grid">
+<div class="card"><strong>Manufacturer</strong><p id="idManufacturer">UNKNOWN</p></div>
+<div class="card"><strong>ECU / project</strong><p id="idFamily">Not identified</p></div>
+<div class="card"><strong>Engine type</strong><p id="idEngine">Unknown</p></div>
+<div class="card"><strong>File details</strong><p id="idSize">—</p></div>
+</div>
+<p><strong>SHA-256:</strong> <code id="idHash" style="overflow-wrap:anywhere"></code></p>
+<p><strong>A2L metadata:</strong> <span id="idA2lEvidence">No A2L file analyzed.</span></p>
+<p><strong>HEX validation:</strong> <span id="idHexEvidence">No HEX file analyzed.</span></p>
+<p><strong>BIN / S19 validation:</strong> <span id="idBinaryEvidence">No BIN or S-record file analyzed.</span></p>
+<p><strong>OLS project:</strong> <span id="idOlsEvidence">No OLS project supplied.</span></p>
+<div class="card"><h3>A2L calibration objects</h3><p class="muted">Names and metadata extracted from the A2L description. This is not automatic map validation.</p><div class="hex-wrap"><table class="hex-table"><thead><tr><th>Type</th><th>Name</th><th>Address / details</th></tr></thead><tbody id="a2lObjects"><tr><td colspan="3">No A2L objects loaded.</td></tr></tbody></table></div></div>
+<p><strong>Identification evidence:</strong> <span id="idEvidence">No verified manufacturer signature match.</span></p>
+<p class="notice">This module performs file-format and metadata analysis; it does not guarantee ECU compatibility, identify a calibration from file size alone, or validate a safe write. A2L and HEX files must belong to the same ECU/software version before using them together.</p>
+</div>
+</section>
+
 <section class="card">
 <h2>Upload ECU File</h2>
 <input type="file" id="ecuFile" accept=".bin,.hex,.ori,.mod">
@@ -168,6 +204,105 @@ $('downloadBtn').addEventListener('click', () => {
   document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   $('editorStatus').textContent = 'Edited copy downloaded. The original file was not changed.';
 });
+
+
+$('identifyBtn').addEventListener('click', identifyEcuFile);
+
+async function sha256Hex(file) {
+  const bytes = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+function extractA2LMetadata(text) {
+  const first = (pattern) => {
+    const m = text.match(pattern);
+    return m ? m[1].trim() : '';
+  };
+  const project = first(/\/begin\s+PROJECT\s+([^\s"\r\n]+)/i);
+  const module = first(/\/begin\s+MODULE\s+([^\s"\r\n]+)/i);
+  const longIdentifier = first(/\/begin\s+PROJECT\s+[^\r\n]*[\r\n]+\s*"([^"]+)"/i);
+  const ecuAddress = first(/\bECU_ADDRESS\s+(0x[0-9a-f]+|[0-9]+)/i);
+  const measurements = (text.match(/\/begin\s+MEASUREMENT\b/gi) || []).length;
+  const characteristics = (text.match(/\/begin\s+CHARACTERISTIC\b/gi) || []).length;
+  const recordLayouts = (text.match(/\/begin\s+RECORD_LAYOUT\b/gi) || []).length;
+  const version = first(/\bASAP2_VERSION\s+(\d+\.\d+)/i);
+  const objects = [];
+  const re = /\/begin\s+(MEASUREMENT|CHARACTERISTIC)\s+([^\s\r\n]+)([\s\S]*?)\/end\s+\1/gi;
+  let match;
+  while ((match = re.exec(text)) && objects.length < 5000) {
+    const block = match[3];
+    const addressMatch = block.match(/\b0x[0-9a-f]+\b/i);
+    const quoted = block.match(/\"([^\"]+)\"/);
+    objects.push({type:match[1].toUpperCase(),name:match[2],address:addressMatch ? addressMatch[0] : (quoted ? quoted[1] : 'Address/details not extracted')});
+  }
+  const labels = [project && `Project: ${project}`, module && `Module: ${module}`, longIdentifier && `Description: ${longIdentifier}`, version && `ASAP2: ${version}`, ecuAddress && `ECU address: ${ecuAddress}`, `Measurements: ${measurements}`, `Characteristics: ${characteristics}`, `Record layouts: ${recordLayouts}`].filter(Boolean);
+  return {project, module, labels, measurements, characteristics, recordLayouts, objects, looksLikeA2L: /ASAP2_VERSION|\/begin\s+(PROJECT|MODULE)\b/i.test(text)};
+}
+
+function validateIntelHex(text) {
+  const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  let dataBytes = 0, minAddress = null, maxAddress = null, records = 0, eof = false, errors = [];
+  let upperAddress = 0;
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n];
+    if (!line.startsWith(':')) { errors.push(`Line ${n+1}: missing ':'`); continue; }
+    const hex = line.slice(1);
+    if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2) { errors.push(`Line ${n+1}: invalid hexadecimal data`); continue; }
+    const bytes = [];
+    for (let i=0;i<hex.length;i+=2) bytes.push(parseInt(hex.slice(i,i+2),16));
+    if (bytes.length < 5 || bytes[0] !== bytes.length - 5) { errors.push(`Line ${n+1}: byte count mismatch`); continue; }
+    if ((bytes.reduce((a,b)=>a+b,0) & 0xFF) !== 0) { errors.push(`Line ${n+1}: checksum mismatch`); continue; }
+    const count=bytes[0], addr=(bytes[1]<<8)|bytes[2], type=bytes[3]; records++;
+    if (type === 0) {
+      if (count) { const absolute=upperAddress+addr; dataBytes+=count; minAddress=minAddress===null?absolute:Math.min(minAddress,absolute); maxAddress=Math.max(maxAddress===null?absolute:absolute+count-1,absolute+count-1); }
+    } else if (type === 1) { eof=true; }
+    else if (type === 2 && count===2) upperAddress=(((bytes[4]<<8)|bytes[5])<<4);
+    else if (type === 4 && count===2) upperAddress=(((bytes[4]<<8)|bytes[5])<<16);
+    else if (![3,5].includes(type)) errors.push(`Line ${n+1}: unsupported record type ${type}`);
+  }
+  if (!eof) errors.push('EOF record is missing');
+  return {valid: errors.length===0 && records>0, records, dataBytes, minAddress, maxAddress, errors};
+}
+
+function validateSRecord(text) {
+  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean); let records=0,dataBytes=0,errors=[]; let min=null,max=null;
+  for(let n=0;n<lines.length;n++){
+    const line=lines[n]; if(!/^S[0-9][0-9A-Fa-f]+$/.test(line)){errors.push(`Line ${n+1}: invalid S-record`);continue;}
+    const b=[]; for(let i=2;i<line.length;i+=2)b.push(parseInt(line.slice(i,i+2),16));
+    if(b.length<2||b[0]!==b.length-1){errors.push(`Line ${n+1}: byte count mismatch`);continue;}
+    if((b.reduce((a,x)=>a+x,0)&255)!==255){errors.push(`Line ${n+1}: checksum mismatch`);continue;}
+    const type=Number(line[1]); const addrLen=({0:2,1:2,2:3,3:4,5:2,6:3,7:4,8:3,9:2})[type]; if(!addrLen){errors.push(`Line ${n+1}: unsupported S${type} record`);continue;}
+    records++; if([1,2,3].includes(type)){const addr=b.slice(1,1+addrLen).reduce((a,x)=>(a*256)+x,0);const count=b.length-1-addrLen-1;dataBytes+=count;if(count){min=min===null?addr:Math.min(min,addr);max=Math.max(max===null?addr+count-1: max,addr+count-1);}}
+  }
+  return {valid:records>0&&errors.length===0,records,dataBytes,min,max,errors};
+}
+function renderA2lObjects(objects){const body=$('a2lObjects');body.replaceChildren();if(!objects.length){body.innerHTML='<tr><td colspan="3">No MEASUREMENT or CHARACTERISTIC objects extracted.</td></tr>';return;}const frag=document.createDocumentFragment();for(const o of objects.slice(0,300)){const tr=document.createElement('tr');for(const v of [o.type,o.name,o.address]){const td=document.createElement('td');td.textContent=v;tr.append(td);}frag.append(tr);}body.append(frag);}
+function describeOls(file,text){const ext=file.name.split('.').pop().toLowerCase();if(ext==='csv'||ext==='json'||ext==='txt'){if(ext==='json'){try{const j=JSON.parse(text);return `Readable JSON export detected (${Array.isArray(j)?j.length:'project/object'} top-level entries). This is an export, not proof of native .ols compatibility.`;}catch{return 'JSON file selected, but it is not valid JSON.';}}return `Text/CSV export detected (${text.split(/\r?\n/).length} lines). Native WinOLS project structure is not confirmed.`;}const printable=(text.match(/[\x20-\x7E]{5,}/g)||[]).slice(0,8);return `Native .ols file received (${file.size.toLocaleString()} bytes). This version does not yet decode the proprietary project container. Printable metadata sample: ${printable.join(' | ')||'none found'}. Original file remains unchanged.`;}
+
+async function identifyEcuFile() {
+  const a2lFile=$('a2lFile').files[0], hexFile=$('identifyFile').files[0], binFile=$('binIdentifyFile').files[0], srecFile=$('srecIdentifyFile').files[0], olsFile=$('olsFile').files[0];
+  const status=$('identifyStatus'), results=$('identifyResults'); results.hidden=true;
+  if(!a2lFile&&!hexFile&&!binFile&&!srecFile&&!olsFile){status.textContent='Choose at least one file to analyze.';return;}
+  $('identifyBtn').disabled=true;
+  try{
+    let a2l=null,hex=null,srec=null,olsText='No OLS project supplied.', hashes=[],sizes=[];
+    if(a2lFile){const t=await a2lFile.text();a2l=extractA2LMetadata(t);if(!a2l.looksLikeA2L)throw new Error('Selected A2L file does not contain recognizable ASAP2 structure.');hashes.push(await sha256Hex(a2lFile));sizes.push(`${a2lFile.name}: ${a2lFile.size.toLocaleString()} bytes`);renderA2lObjects(a2l.objects);}
+    else renderA2lObjects([]);
+    if(hexFile){hex=validateIntelHex(await hexFile.text());if(!hex.records)throw new Error('No valid Intel HEX records found. Raw binary files must be selected as BIN/ROM.');hashes.push(await sha256Hex(hexFile));sizes.push(`${hexFile.name}: ${hexFile.size.toLocaleString()} bytes`);}
+    if(binFile){hashes.push(await sha256Hex(binFile));sizes.push(`${binFile.name}: ${binFile.size.toLocaleString()} bytes`);}
+    if(srecFile){srec=validateSRecord(await srecFile.text());hashes.push(await sha256Hex(srecFile));sizes.push(`${srecFile.name}: ${srecFile.size.toLocaleString()} bytes`);}
+    if(olsFile){olsText=describeOls(olsFile,await olsFile.text());hashes.push(await sha256Hex(olsFile));sizes.push(`${olsFile.name}: ${olsFile.size.toLocaleString()} bytes`);}
+    const a2lName=a2l?[a2l.module,a2l.project].filter(Boolean).join(' / '):'';
+    $('idManufacturer').textContent='UNKNOWN — requires verified signature database';$('idFamily').textContent=a2lName||'Not identified from available evidence';$('idEngine').textContent=$('engineType').value;
+    $('idSize').textContent=sizes.join(' | ');$('idHash').textContent=hashes.join(' | ')||'Not available';
+    $('idA2lEvidence').textContent=a2l?a2l.labels.join(' | '):'No A2L file supplied.';
+    $('idHexEvidence').textContent=hex?`${hex.valid?'VALID':'CHECK FAILED'} — ${hex.records} records, ${hex.dataBytes.toLocaleString()} data bytes`+(hex.minAddress===null?'':`, address range 0x${hex.minAddress.toString(16).toUpperCase()}–0x${hex.maxAddress.toString(16).toUpperCase()}`)+(hex.errors.length?`. Issues: ${hex.errors.slice(0,5).join('; ')}`:'. Checks passed.'):'No HEX file supplied.';
+    $('idBinaryEvidence').textContent=[binFile?`Raw BIN/ROM loaded; ${binFile.size.toLocaleString()} bytes. Format alone cannot identify ECU.`:'',srecFile?`${srec.valid?'VALID':'CHECK FAILED'} S-record — ${srec.records} records, ${srec.dataBytes} data bytes`+(srec.errors.length?`; ${srec.errors.slice(0,4).join('; ')}`:''):''].filter(Boolean).join(' | ')||'No BIN or S-record file supplied.';
+    $('idOlsEvidence').textContent=olsText;$('idEvidence').textContent='No verified manufacturer signature catalogue is connected. Manufacturer and ECU family are not guessed.';
+    results.hidden=false;status.textContent='Local analysis complete. Files were not uploaded to the server.';
+  }catch(error){status.textContent='Analysis error: '+error.message;}finally{$('identifyBtn').disabled=false;}
+}
 
 async function uploadFile() {
   const file = $('ecuFile').files[0];
