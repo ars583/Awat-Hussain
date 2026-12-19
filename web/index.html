@@ -108,10 +108,21 @@ async function uploadFile() {
         const form = new FormData();
         form.append("file", file);
 
-        const response = await fetch("/api/files", {
-            method: "POST",
-            body: form
-        });
+        const API_BASE = "https://atunebyawat.onrender.com";
+
+const response = await fetch(`${API_BASE}/api/files`, {
+    method: "POST",
+    body: form
+});
+
+if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+        `Upload failed (${response.status}): ${errorText}`
+    );
+}
+
+const data = await response.json();
 
         const data = await response.json();
 
