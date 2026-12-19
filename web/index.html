@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,136 +5,190 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ATune by AWAT</title>
 <style>
-* { box-sizing: border-box; }
-body {
-    margin: 0;
-    background: #10151f;
-    color: #fff;
-    font-family: Arial, sans-serif;
-}
-header {
-    background: #192333;
-    padding: 22px;
-    border-bottom: 2px solid #00bcd4;
-}
-header h1 { margin: 0; color: #00d5ff; }
-main { max-width: 1100px; margin: 35px auto; padding: 20px; }
-h2 { color: #00d5ff; }
-.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-    gap: 18px;
-}
-.card {
-    background: #1c2838;
-    padding: 25px;
-    border-radius: 12px;
-    border: 1px solid #34465e;
-}
-button {
-    background: #00bcd4;
-    color: #07131c;
-    border: 0;
-    padding: 12px 20px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
-}
-input { margin: 15px 0; max-width: 100%; }
-#result { color: #7eeaff; overflow-wrap: anywhere; }
-footer { text-align:center; padding:30px; color:#8795a8; }
+*{box-sizing:border-box}body{margin:0;background:#10151f;color:#fff;font-family:Arial,sans-serif}header{background:#192333;padding:22px;border-bottom:2px solid #00bcd4}header h1{margin:0;color:#00d5ff}main{max-width:1200px;margin:30px auto;padding:20px}h2{color:#00d5ff}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}.card{background:#1c2838;padding:22px;border-radius:12px;border:1px solid #34465e;margin-bottom:20px}button{background:#00bcd4;color:#07131c;border:0;padding:11px 16px;border-radius:6px;cursor:pointer;font-weight:bold;margin:5px 5px 5px 0}button:disabled{opacity:.45;cursor:not-allowed}input{margin:8px 8px 8px 0;padding:9px;border-radius:5px;border:1px solid #52647a;background:#0e1724;color:#fff;max-width:100%}label{display:inline-block;margin:8px 10px 8px 0}#result,#editorStatus{color:#7eeaff;overflow-wrap:anywhere}.muted{color:#aab8c8}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hex-wrap{overflow:auto;max-height:520px;border:1px solid #34465e;border-radius:8px;margin-top:14px}.hex-table{border-collapse:collapse;width:100%;font-family:Consolas,monospace;font-size:13px;white-space:nowrap}.hex-table th,.hex-table td{padding:7px 9px;border-bottom:1px solid #29384a;text-align:left}.hex-table th{position:sticky;top:0;background:#26374b;color:#7eeaff}.hex-table tr:hover{background:#23364b}.offset{color:#9bb0c8}.hexbyte{color:#fff}.ascii{color:#9ed9b7;letter-spacing:1px}.notice{background:#352f1c;border:1px solid #75602c;color:#ffe2a1;padding:12px;border-radius:7px;margin-top:12px}footer{text-align:center;padding:30px;color:#8795a8}
 </style>
 </head>
 <body>
-
-<header>
-<h1>ATune by AWAT</h1>
-<p>Professional ECU File Analysis Platform</p>
-</header>
-
+<header><h1>ATune by AWAT</h1><p>Professional ECU File Analysis Platform</p></header>
 <main>
 <h2>ECU Tuning Dashboard</h2>
-
 <div class="grid">
-<div class="card">
-<h3>BIN / HEX Editor</h3>
-<p>Manage ECU binary files.</p>
+<div class="card"><h3>BIN / HEX Editor</h3><p>Open, inspect, search and edit binary files.</p></div>
+<div class="card"><h3>ECU Identification</h3><p>Identify supported ECU file formats.</p></div>
+<div class="card"><h3>File Comparison</h3><p>Compare original and modified files.</p></div>
+<div class="card"><h3>File Verification</h3><p>Verify file integrity using SHA256.</p></div>
 </div>
-
-<div class="card">
-<h3>ECU Identification</h3>
-<p>Identify supported ECU file formats.</p>
+<section class="card">
+<h2>BIN / HEX Editor</h2>
+<p class="muted">Files are opened in this browser. Editing does not change the original file on your computer; use Download Edited File to save a separate copy.</p>
+<div class="toolbar">
+<label>Open BIN/HEX file <input type="file" id="editorFile" accept=".bin,.hex,.ori,.mod,.rom,.eep,.dat,*/*"></label>
+<button id="downloadBtn" disabled>Download Edited File</button>
 </div>
-
-<div class="card">
-<h3>File Comparison</h3>
-<p>Compare original and modified files.</p>
+<div id="editorStatus" aria-live="polite">No file loaded.</div>
+<div class="toolbar" style="margin-top:12px">
+<label>Search hex bytes <input id="searchHex" placeholder="e.g. 3F A2 00" spellcheck="false"></label>
+<button id="searchBtn" disabled>Find Next</button>
+<span id="searchStatus" class="muted"></span>
 </div>
-
-<div class="card">
-<h3>File Verification</h3>
-<p>Verify file integrity using SHA256.</p>
+<div class="toolbar">
+<label>Byte offset (decimal or 0x hex) <input id="editOffset" placeholder="e.g. 256 or 0x100"></label>
+<label>New byte (00–FF) <input id="editValue" placeholder="e.g. 7A" maxlength="2" size="5"></label>
+<button id="editBtn" disabled>Apply Byte</button>
+<button id="undoBtn" disabled>Undo Last Edit</button>
 </div>
-</div>
-
-<div class="card" style="margin-top:25px">
+<div class="notice">Caution: ECU binary changes can damage a control unit or vehicle. This editor is a raw byte editor only; it does not identify calibration maps, calculate ECU checksums, or validate safe ECU operation. Work on a backup and verify files with appropriate manufacturer-specific tools.</div>
+<div class="hex-wrap"><table class="hex-table"><thead><tr><th>Offset</th><th>Hex bytes (16 per row)</th><th>ASCII</th></tr></thead><tbody id="hexBody"><tr><td colspan="3" class="muted">Open a file to display its contents.</td></tr></tbody></table></div>
+</section>
+<section class="card">
 <h2>Upload ECU File</h2>
 <input type="file" id="ecuFile" accept=".bin,.hex,.ori,.mod">
-<br>
-<button onclick="uploadFile()">Upload File</button>
+<br><button onclick="uploadFile()">Upload File</button>
 <p id="result">Waiting for file...</p>
-</div>
-
+</section>
 </main>
-
-<footer>
-ATune by AWAT | ECU Software Platform
-</footer>
-
+<footer>ATune by AWAT | ECU Software Platform</footer>
 <script>
-async function uploadFile() {
-    const file = document.getElementById("ecuFile").files[0];
-    const result = document.getElementById("result");
+let originalBytes = null;
+let editedBytes = null;
+let currentName = 'ecu.bin';
+let undoStack = [];
+let searchFrom = 0;
+const $ = id => document.getElementById(id);
 
-    if (!file) {
-        result.textContent = "Please select a file.";
-        return;
-    }
-
-    result.textContent = "Preparing file...";
-
-    try {
-        const form = new FormData();
-        form.append("file", file);
-
-        const API_BASE = "https://atunebyawat.onrender.com";
-
-const response = await fetch(`${API_BASE}/api/files`, {
-    method: "POST",
-    body: form
+$('editorFile').addEventListener('change', async event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    const buffer = await file.arrayBuffer();
+    originalBytes = new Uint8Array(buffer);
+    editedBytes = new Uint8Array(originalBytes);
+    currentName = file.name || 'ecu.bin';
+    undoStack = [];
+    searchFrom = 0;
+    renderHex();
+    $('editorStatus').textContent = `Loaded ${currentName} — ${editedBytes.length.toLocaleString()} bytes. Original file is unchanged.`;
+    $('downloadBtn').disabled = false;
+    $('searchBtn').disabled = false;
+    $('editBtn').disabled = false;
+    $('undoBtn').disabled = true;
+  } catch (error) {
+    $('editorStatus').textContent = 'Could not open file: ' + error.message;
+  }
 });
 
-if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-        `Upload failed (${response.status}): ${errorText}`
-    );
+function renderHex(highlightOffset = -1) {
+  const body = $('hexBody');
+  body.replaceChildren();
+  if (!editedBytes) return;
+  const fragment = document.createDocumentFragment();
+  for (let start = 0; start < editedBytes.length; start += 16) {
+    const tr = document.createElement('tr');
+    const offset = document.createElement('td'); offset.className = 'offset'; offset.textContent = start.toString(16).toUpperCase().padStart(8,'0');
+    const hex = document.createElement('td'); hex.className = 'hexbyte';
+    const ascii = document.createElement('td'); ascii.className = 'ascii';
+    const hexParts = []; let asciiText = '';
+    for (let i = start; i < Math.min(start + 16, editedBytes.length); i++) {
+      hexParts.push(editedBytes[i].toString(16).toUpperCase().padStart(2,'0'));
+      asciiText += editedBytes[i] >= 32 && editedBytes[i] <= 126 ? String.fromCharCode(editedBytes[i]) : '.';
+    }
+    hex.textContent = hexParts.join(' '); ascii.textContent = asciiText;
+    if (highlightOffset >= start && highlightOffset < start + 16) tr.style.background = '#38516b';
+    tr.append(offset, hex, ascii); fragment.append(tr);
+  }
+  body.append(fragment);
 }
 
-const data = await response.json();
+function parseOffset(value) {
+  const s = value.trim();
+  if (!s) return NaN;
+  return /^0x/i.test(s) ? parseInt(s,16) : parseInt(s,10);
+}
 
-result.textContent =
-    "Upload successful. Size: " + data.size_bytes +
-    " bytes. SHA256: " + data.sha256;
-        result.textContent =
-            "Upload successful. Size: " + data.size_bytes +
-            " bytes. SHA256: " + data.sha256;
+$('editBtn').addEventListener('click', () => {
+  if (!editedBytes) return;
+  const offset = parseOffset($('editOffset').value);
+  const valueText = $('editValue').value.trim();
+  if (!Number.isInteger(offset) || offset < 0 || offset >= editedBytes.length) {
+    $('editorStatus').textContent = 'Invalid offset. Enter a byte position within the file.'; return;
+  }
+  if (!/^[0-9a-fA-F]{2}$/.test(valueText)) {
+    $('editorStatus').textContent = 'Invalid byte. Enter exactly two hex digits, for example 7A.'; return;
+  }
+  undoStack.push({offset, oldValue: editedBytes[offset]});
+  editedBytes[offset] = parseInt(valueText,16);
+  renderHex(offset);
+  $('undoBtn').disabled = false;
+  $('editorStatus').textContent = `Edited byte at offset 0x${offset.toString(16).toUpperCase()}. Download to save a separate copy.`;
+});
 
-    } catch (error) {
-        result.textContent = "Error: " + error.message;
+$('undoBtn').addEventListener('click', () => {
+  const last = undoStack.pop(); if (!last || !editedBytes) return;
+  editedBytes[last.offset] = last.oldValue;
+  renderHex(last.offset);
+  $('undoBtn').disabled = undoStack.length === 0;
+  $('editorStatus').textContent = `Last edit undone at offset 0x${last.offset.toString(16).toUpperCase()}.`;
+});
+
+function parseHexSequence(text) {
+  const clean = text.trim().replace(/0x/gi,'').replace(/[^0-9a-fA-F]/g,'');
+  if (!clean || clean.length % 2 !== 0) return null;
+  const bytes = [];
+  for (let i=0;i<clean.length;i+=2) bytes.push(parseInt(clean.slice(i,i+2),16));
+  return bytes;
+}
+$('searchBtn').addEventListener('click', () => {
+  const pattern = parseHexSequence($('searchHex').value);
+  if (!pattern) { $('searchStatus').textContent = 'Enter valid hex bytes, e.g. 3F A2 00.'; return; }
+  let found = -1;
+  for (let i = searchFrom; i <= editedBytes.length - pattern.length; i++) {
+    let match = true;
+    for (let j=0;j<pattern.length;j++) if (editedBytes[i+j] !== pattern[j]) { match=false; break; }
+    if (match) { found=i; break; }
+  }
+  if (found < 0 && searchFrom > 0) {
+    searchFrom = 0;
+    for (let i=0;i<=editedBytes.length-pattern.length;i++) {
+      let match=true; for(let j=0;j<pattern.length;j++) if(editedBytes[i+j]!==pattern[j]){match=false;break;}
+      if(match){found=i;break;}
     }
+  }
+  if (found < 0) { $('searchStatus').textContent = 'No match found.'; return; }
+  searchFrom = found + 1;
+  $('searchStatus').textContent = `Found at 0x${found.toString(16).toUpperCase()}`;
+  renderHex(found);
+});
+
+$('downloadBtn').addEventListener('click', () => {
+  if (!editedBytes) return;
+  const blob = new Blob([editedBytes], {type:'application/octet-stream'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = currentName.replace(/\.[^.]+$/,'') + '_edited.bin';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  $('editorStatus').textContent = 'Edited copy downloaded. The original file was not changed.';
+});
+
+async function uploadFile() {
+  const file = $('ecuFile').files[0];
+  const result = $('result');
+  if (!file) { result.textContent = 'Please select a file.'; return; }
+  result.textContent = 'Preparing file...';
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await fetch('https://atunebyawat.onrender.com/api/files', {method:'POST', body:form});
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Upload failed (${response.status}): ${errorText}`);
+    }
+    const data = await response.json();
+    result.textContent = 'Upload successful. Size: ' + data.size_bytes + ' bytes. SHA256: ' + data.sha256;
+  } catch (error) {
+    result.textContent = 'Error: ' + error.message;
+  }
 }
 </script>
-
 </body>
 </html>
+
