@@ -124,12 +124,9 @@ if (!response.ok) {
 
 const data = await response.json();
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.detail || "Upload failed");
-        }
-
+result.textContent =
+    "Upload successful. Size: " + data.size_bytes +
+    " bytes. SHA256: " + data.sha256;
         result.textContent =
             "Upload successful. Size: " + data.size_bytes +
             " bytes. SHA256: " + data.sha256;
