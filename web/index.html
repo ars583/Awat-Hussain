@@ -76,6 +76,35 @@
 </div>
 </section>
 
+
+<section class="card" id="mapExplorer">
+<h2>Calibration Map Explorer — 2D / 3D</h2>
+<p class="muted">Load an A2L description and its matching BIN/ROM file. Select a characteristic, confirm its file offset and dimensions, then preview the raw values. This first release is a read-only viewer; it does not write calibration changes.</p>
+<div class="toolbar">
+<label>A2L file <input type="file" id="mapA2lFile" accept=".a2l,.A2L,.txt"></label>
+<label>ROM / BIN file <input type="file" id="mapRomFile" accept=".bin,.rom,.ori,.mod"></label>
+</div>
+<div class="toolbar">
+<label>Characteristic <select id="mapCharacteristic" style="min-width:230px;padding:9px;background:#0e1724;color:#fff;border:1px solid #52647a;border-radius:5px"><option value="">Load an A2L file first</option></select></label>
+<label>File offset <input id="mapOffset" placeholder="e.g. 0x1000"></label>
+<label>Rows <input id="mapRows" type="number" min="1" max="128" value="16" style="width:85px"></label>
+<label>Columns <input id="mapCols" type="number" min="1" max="128" value="16" style="width:85px"></label>
+</div>
+<div class="toolbar">
+<label>Data type <select id="mapDataType" style="padding:9px;background:#0e1724;color:#fff;border:1px solid #52647a;border-radius:5px"><option value="u8">Unsigned 8-bit</option><option value="s8">Signed 8-bit</option><option value="u16">Unsigned 16-bit</option><option value="s16">Signed 16-bit</option><option value="u32">Unsigned 32-bit</option><option value="s32">Signed 32-bit</option><option value="f32">Float 32-bit</option></select></label>
+<label>Byte order <select id="mapEndian" style="padding:9px;background:#0e1724;color:#fff;border:1px solid #52647a;border-radius:5px"><option value="le">Little-endian</option><option value="be">Big-endian</option></select></label>
+<button id="loadMapBtn">Load Map Preview</button>
+<button id="clearMapBtn">Clear</button>
+</div>
+<div id="mapStatus" class="muted" aria-live="polite">Load a matching A2L and BIN/ROM file to begin.</div>
+<div id="mapMeta" class="muted" style="margin:8px 0"></div>
+<div class="grid">
+<div class="card"><h3>2D value table</h3><div class="hex-wrap" style="max-height:360px"><table class="hex-table" id="mapTable"><tbody><tr><td class="muted">No map loaded.</td></tr></tbody></table></div></div>
+<div class="card"><h3>2D heatmap</h3><canvas id="mapHeatmap" width="600" height="360" style="width:100%;max-width:600px;background:#0b111a;border-radius:7px"></canvas><h3>3D surface preview</h3><canvas id="mapSurface" width="600" height="360" style="width:100%;max-width:600px;background:#0b111a;border-radius:7px"></canvas></div>
+</div>
+<div class="notice">Important: A2L ECU addresses are not always identical to offsets in a BIN file. Confirm the correct address-to-file mapping, record layout, datatype, byte order and axis dimensions for the exact software version. The preview shows raw numeric values only; conversion formulas and axis scaling are not yet applied. Do not use this preview alone to modify or flash an ECU.</div>
+</section>
+
 <section class="card">
 <h2>Upload ECU File</h2>
 <input type="file" id="ecuFile" accept=".bin,.hex,.ori,.mod">
@@ -303,6 +332,84 @@ async function identifyEcuFile() {
     results.hidden=false;status.textContent='Local analysis complete. Files were not uploaded to the server.';
   }catch(error){status.textContent='Analysis error: '+error.message;}finally{$('identifyBtn').disabled=false;}
 }
+
+
+// Calibration Map Explorer: conservative, read-only raw-value preview.
+let mapA2lCharacteristics = [];
+let mapRomBytes = null;
+function parseA2LMapCharacteristics(text) {
+  const found=[];
+  const re=/\/begin\s+CHARACTERISTIC\s+([^\s\r\n]+)\s+"([^"]*)"\s+([^\s\r\n]+)\s+(0x[0-9a-f]+|[0-9]+)([\s\S]*?)\/end\s+CHARACTERISTIC/gi;
+  let m;
+  while((m=re.exec(text)) && found.length<10000){
+    const body=m[5];
+    const axes=[];
+    const axisRe=/\/begin\s+AXIS_DESCR\s+([^\s\r\n]+)\s+([^\s\r\n]+)\s+([^\s\r\n]+)\s+([^\s\r\n]+)\s+([0-9]+)/gi;
+    let a; while((a=axisRe.exec(body))) axes.push({type:a[1],input:a[2],conversion:a[3],maxPoints:Number(a[5])});
+    const layout=(body.match(/\b([A-Za-z_][A-Za-z0-9_]*)\s*(?=\n|$)/)||[])[1]||'';
+    found.push({name:m[1],description:m[2],kind:m[3],address:m[4],axes,layout});
+  }
+  return found;
+}
+$('mapA2lFile').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{
+    const text=await f.text(); mapA2lCharacteristics=parseA2LMapCharacteristics(text);
+    const select=$('mapCharacteristic'); select.replaceChildren();
+    if(!mapA2lCharacteristics.length){select.add(new Option('No CHARACTERISTIC objects found',''));$('mapStatus').textContent='A2L loaded, but no supported CHARACTERISTIC blocks were extracted.';return;}
+    select.add(new Option('Choose a characteristic',''));
+    mapA2lCharacteristics.forEach((x,i)=>select.add(new Option(`${x.name} — ${x.description}`.slice(0,180),String(i))));
+    $('mapStatus').textContent=`Loaded ${f.name}: ${mapA2lCharacteristics.length} characteristic definitions found.`;
+  }catch(err){$('mapStatus').textContent='A2L read error: '+err.message;}
+});
+$('mapCharacteristic').addEventListener('change',()=>{
+  const x=mapA2lCharacteristics[Number($('mapCharacteristic').value)]; if(!x)return;
+  $('mapOffset').value=x.address;
+  if(x.axes.length){$('mapRows').value=Math.max(1,Math.min(128,x.axes[0].maxPoints||16));$('mapCols').value=Math.max(1,Math.min(128,x.axes[1]?.maxPoints||16));}
+  $('mapMeta').textContent=`A2L address: ${x.address} | Type: ${x.kind} | Axis descriptions: ${x.axes.length}${x.axes.length?' | '+x.axes.map(a=>a.maxPoints+' pts').join(' × '):''} | Record layout: ${x.layout||'not extracted'}`;
+});
+$('mapRomFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{mapRomBytes=new Uint8Array(await f.arrayBuffer());$('mapStatus').textContent=`Loaded ROM ${f.name} (${mapRomBytes.length.toLocaleString()} bytes).`;}
+  catch(err){mapRomBytes=null;$('mapStatus').textContent='ROM read error: '+err.message;}
+});
+function readMapValue(bytes,offset,type,endian){
+  const little=endian==='le';
+  if(type==='u8')return bytes[offset]; if(type==='s8')return (bytes[offset]<<24)>>24;
+  const view=new DataView(bytes.buffer,bytes.byteOffset+offset);
+  if(type==='u16')return view.getUint16(0,little);if(type==='s16')return view.getInt16(0,little);
+  if(type==='u32')return view.getUint32(0,little);if(type==='s32')return view.getInt32(0,little);
+  return view.getFloat32(0,little);
+}
+function drawHeatmap(values,rows,cols){
+  const c=$('mapHeatmap'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+  const finite=values.filter(Number.isFinite),min=Math.min(...finite),max=Math.max(...finite),cellW=c.width/cols,cellH=c.height/rows;
+  values.forEach((v,i)=>{const r=Math.floor(i/cols),col=i%cols,t=max===min?0.5:(v-min)/(max-min);ctx.fillStyle=`hsl(${220-210*t} 75% ${25+35*t}%)`;ctx.fillRect(col*cellW,r*cellH,Math.ceil(cellW),Math.ceil(cellH));});
+  ctx.fillStyle='#fff';ctx.font='12px Arial';ctx.fillText(`Raw values  |  min ${min}  |  max ${max}`,10,18);
+}
+function drawSurface(values,rows,cols){
+  const c=$('mapSurface'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+  const min=Math.min(...values),max=Math.max(...values),range=max-min||1;
+  const project=(r,col,v)=>({x:300+(col-r)*18,y:220+(col+r)*9-((v-min)/range)*125});
+  for(let r=rows-2;r>=0;r--){for(let col=0;col<cols-1;col++){
+    const pts=[[r,col],[r,col+1],[r+1,col+1],[r+1,col]].map(([rr,cc])=>project(rr,cc,values[rr*cols+cc]));
+    const avg=pts.reduce((a,p)=>a+p.y,0)/4;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);pts.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();ctx.fillStyle=`hsl(${210-(avg/360)*100} 65% 48%)`;ctx.fill();ctx.strokeStyle='#152638';ctx.stroke();
+  }}
+  ctx.fillStyle='#fff';ctx.font='12px Arial';ctx.fillText('3D-style raw-value surface preview (not axis-scaled)',10,18);
+}
+$('loadMapBtn').addEventListener('click',()=>{
+  if(!mapRomBytes){$('mapStatus').textContent='Choose a BIN/ROM file first.';return;}
+  const offset=parseOffset($('mapOffset').value),rows=Number($('mapRows').value),cols=Number($('mapCols').value),type=$('mapDataType').value,endian=$('mapEndian').value;
+  const width=({u8:1,s8:1,u16:2,s16:2,u32:4,s32:4,f32:4})[type],count=rows*cols;
+  if(!Number.isInteger(offset)||offset<0||!Number.isInteger(rows)||!Number.isInteger(cols)||rows<1||cols<1||rows>128||cols>128){$('mapStatus').textContent='Check the offset and dimensions (1–128 rows/columns).';return;}
+  if(offset+count*width>mapRomBytes.length){$('mapStatus').textContent=`Map exceeds ROM size. Required end offset 0x${(offset+count*width).toString(16).toUpperCase()}, file size ${mapRomBytes.length} bytes.`;return;}
+  const values=[];for(let i=0;i<count;i++){const v=readMapValue(mapRomBytes,offset+i*width,type,endian);if(!Number.isFinite(v)){$('mapStatus').textContent='Non-finite value encountered; check datatype and offset.';return;}values.push(v);}
+  const table=$('mapTable');table.replaceChildren();const head=document.createElement('tr');const corner=document.createElement('th');corner.textContent='Row / Col';head.append(corner);for(let c=0;c<cols;c++){const th=document.createElement('th');th.textContent=c;head.append(th);}table.append(head);
+  for(let r=0;r<rows;r++){const tr=document.createElement('tr');const th=document.createElement('th');th.textContent=r;tr.append(th);for(let c=0;c<cols;c++){const td=document.createElement('td');td.textContent=String(values[r*cols+c]);tr.append(td);}table.append(tr);}
+  drawHeatmap(values,rows,cols);drawSurface(values,rows,cols);
+  const selected=mapA2lCharacteristics[Number($('mapCharacteristic').value)];$('mapStatus').textContent=`Preview loaded: ${rows} × ${cols}, ${type.toUpperCase()}, ${endian==='le'?'little':'big'}-endian, offset 0x${offset.toString(16).toUpperCase()}. ${selected?'A2L characteristic: '+selected.name+'.':'No A2L characteristic selected.'} Confirm the offset and decoding settings against trusted ECU documentation.`;
+});
+$('clearMapBtn').addEventListener('click',()=>{$('mapTable').innerHTML='<tbody><tr><td class="muted">No map loaded.</td></tr></tbody>';$('mapHeatmap').getContext('2d').clearRect(0,0,600,360);$('mapSurface').getContext('2d').clearRect(0,0,600,360);$('mapStatus').textContent='Map preview cleared.';});
 
 async function uploadFile() {
   const file = $('ecuFile').files[0];
