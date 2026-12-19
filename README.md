@@ -1,11 +1,32 @@
 <div align="center">
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+# ATune by AWAT
 
-  <h1>Built with AI Studio</h2>
+### Professional ECU File Analysis & Calibration Platform
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+**Analyze • Identify • Compare • Verify • Calibrate**
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+---
+
+A professional automotive software platform designed for ECU file analysis,
+BIN/HEX editing, file verification, and calibration workflows.
+
+### Core Features
+
+- BIN / HEX Editor
+- ECU File Identification
+- File Comparison
+- SHA256 File Verification
+- ECU Map Analysis
+- Petrol and Diesel ECU Support
+- Bosch, Continental, Delphi and Denso Support
+
+### Platform
+
+Windows Desktop • Online Services • Offline File Analysis
+
+---
+
+**Developed by ATune by AWAT**
 
 </div>
