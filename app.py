@@ -117,4 +117,11 @@ async def compare_files(original: UploadFile = File(...), modified: UploadFile =
 def index():
     return FileResponse(WEB_DIR / "index.html")
 
-app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
+ASSETS_DIR = WEB_DIR / "assets"
+
+if ASSETS_DIR.is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=ASSETS_DIR),
+        name="assets"
+    )
