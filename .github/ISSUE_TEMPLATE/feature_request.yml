@@ -1,0 +1,18 @@
+name: Feature request
+description: Propose a new ECU family, calibration check, or workspace improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Proposed feature
+      description: Describe what you want to add and how it helps workshop workflows.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: ECU / Technical details
+      placeholder: Supported controllers, file formats, or reference behavior
+    validations:
+      required: false

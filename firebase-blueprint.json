@@ -1,0 +1,756 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated tuner workspace profile and token wallet state (no PII duplicated from Auth).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Short display name shown in the account menu.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "initials": {
+          "type": "string",
+          "description": "1-3 character avatar monogram (e.g. ZT).",
+          "minLength": 1,
+          "maxLength": 4,
+          "pattern": "^[A-Za-z0-9]{1,4}$"
+        },
+        "tokens": {
+          "type": "integer",
+          "description": "Available ATunerMasterProByAWAT credit balance (capped at max 100 on sign-in; administrators grant extra tokens via Manage Wallet when needed)."
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["standard", "pro"],
+          "description": "Subscription tier (defaults to pro for all verified signed-in users so Torque and OBD Unlock solutions are unlocked)."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether Web Audio UI feedback sounds are enabled."
+        },
+        "activeProjectId": {
+          "type": "string",
+          "description": "Last opened ECU project document ID for cross-device resume.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminGranted": {
+          "type": "boolean",
+          "description": "Set exclusively by administrators when granting extra tokens above the 100-token sign-in cap."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "initials",
+        "tokens",
+        "plan",
+        "soundEnabled",
+        "activeProjectId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TuningProject": {
+      "title": "TuningProject",
+      "description": "Real-time synchronized ECU calibration file, active solution toggles, custom tune settings, DTC overrides, and multi-block checksum state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brandId": {
+          "type": "string",
+          "enum": [
+            "kia_hyundai",
+            "vag",
+            "mercedes",
+            "toyota",
+            "bmw",
+            "nissan",
+            "renault",
+            "peugeot",
+            "fiat",
+            "ford",
+            "volvo",
+            "porsche",
+            "jlr",
+            "honda",
+            "chevrolet",
+            "opel",
+            "isuzu",
+            "mazda",
+            "mitsubishi",
+            "subaru",
+            "suzuki",
+            "china",
+            "jeep",
+            "dodge",
+            "chrysler",
+            "commercial"
+          ],
+          "description": "Vehicle manufacturer group identifier."
+        },
+        "ecuId": {
+          "type": "string",
+          "description": "ECU family name (e.g. MEDG17.9.8).",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "fuelType": {
+          "type": "string",
+          "enum": ["PETROL", "DIESEL"],
+          "description": "Engine fuel architecture."
+        },
+        "softwareVersion": {
+          "type": "string",
+          "description": "ECU software calibration version string.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Binary dump filename.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "fileSizeBytes": {
+          "type": "integer",
+          "description": "Flash binary size in bytes."
+        },
+        "baseSeedHex": {
+          "type": "string",
+          "description": "Hex fingerprint derived from the stock binary buffer.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "activeSolutions": {
+          "type": "array",
+          "description": "Bounded list of enabled solution identifiers (max 18)."
+        },
+        "customTunes": {
+          "type": "object",
+          "description": "Map of configured custom tune modules (stage, pops, hardcut, rpm, speed, idle, fan)."
+        },
+        "disabledDtcs": {
+          "type": "array",
+          "description": "Bounded list of individually disabled OBD-II trouble codes (max 250)."
+        },
+        "totalDtcCount": {
+          "type": "integer",
+          "description": "Total trouble codes mapped in this ECU file."
+        },
+        "baseDisabledDtcCount": {
+          "type": "integer",
+          "description": "Baseline factory/stock disabled DTC count in this file."
+        },
+        "checksumStatus": {
+          "type": "string",
+          "enum": ["correct", "incorrect"],
+          "description": "Current verification status of all ECU checksum blocks."
+        },
+        "checksumMode": {
+          "type": "string",
+          "enum": ["native", "professional_ext"],
+          "description": "Whether checksum is verified natively or handled by an external flasher on write."
+        },
+        "checksumBlocks": {
+          "type": "array",
+          "description": "Bounded list (1-6) of flash checksum block descriptors with hex sums."
+        },
+        "revisionCount": {
+          "type": "integer",
+          "description": "Monotonic counter of saved file revisions."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "saved", "archived"],
+          "description": "Lifecycle status of the project (archived is terminal)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "brandId",
+        "ecuId",
+        "fuelType",
+        "softwareVersion",
+        "fileName",
+        "fileSizeBytes",
+        "baseSeedHex",
+        "activeSolutions",
+        "customTunes",
+        "disabledDtcs",
+        "totalDtcCount",
+        "baseDisabledDtcCount",
+        "checksumStatus",
+        "checksumBlocks",
+        "revisionCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActionLogEntry": {
+      "title": "ActionLogEntry",
+      "description": "Immutable timestamped action log record inside an ECU tuning project.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timeLabel": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 12,
+          "pattern": "^[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["file", "tune", "solution", "dtc", "checksum", "checkout"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "timeLabel",
+        "message",
+        "category",
+        "createdAt"
+      ]
+    },
+    "CheckoutOrder": {
+      "title": "CheckoutOrder",
+      "description": "Immutable completed token checkout, export, or Pro upgrade ledger entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "ecuId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "tokenCost": {
+          "type": "integer"
+        },
+        "orderType": {
+          "type": "string",
+          "enum": ["export", "pro_upgrade", "token_pack"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "summary",
+        "ecuId",
+        "fileName",
+        "tokenCost",
+        "orderType",
+        "status",
+        "createdAt"
+      ]
+    },
+    "CustomerRegistration": {
+      "title": "CustomerRegistration",
+      "description": "Customer access request; every non-admin Google user starts as pending with 0 tokens and is strictly blocked from accessing the app until explicitly approved by an administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "workshopName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "suspended"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "startingTokens": {
+          "type": "integer",
+          "description": "Initial sign-in token grant assigned upon approval (0-100)."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "fullName",
+        "workshopName",
+        "phone",
+        "country",
+        "note",
+        "status",
+        "adminNote",
+        "startingTokens",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppRelease": {
+      "title": "AppRelease",
+      "description": "Live ECU database and software update announcement broadcast inside the published app.",
+      "type": "object",
+      "properties": {
+        "releaseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9._\\-]+$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "ecu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "partNumbers": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "fileSize": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "ecuId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "publishedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["verified_users"]
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "releaseId",
+        "version",
+        "title",
+        "summary",
+        "brand",
+        "ecu",
+        "partNumbers",
+        "fileSize",
+        "fileName",
+        "ecuId",
+        "publishedBy",
+        "visibility",
+        "publishedAt"
+      ]
+    },
+    "LiveEcuEntry": {
+      "title": "LiveEcuEntry",
+      "description": "Admin-published ECU module or auto-archived verified Original Stock File placed into its matching brand/ECU slot (deduplicated by SHA-256).",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9._\\-]+$"
+        },
+        "ecuId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "brandId": {
+          "type": "string",
+          "enum": [
+            "kia_hyundai",
+            "vag",
+            "mercedes",
+            "toyota",
+            "bmw",
+            "nissan",
+            "renault",
+            "peugeot",
+            "fiat",
+            "ford",
+            "volvo",
+            "porsche",
+            "jlr",
+            "honda",
+            "chevrolet",
+            "opel",
+            "isuzu",
+            "mazda",
+            "mitsubishi",
+            "subaru",
+            "suzuki",
+            "china",
+            "jeep",
+            "dodge",
+            "chrysler",
+            "commercial"
+          ]
+        },
+        "fuelType": {
+          "type": "string",
+          "enum": ["PETROL", "DIESEL"]
+        },
+        "manufacturer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "partNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mcu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "softwareVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "vehicleLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "engineLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "fileSizeBytes": {
+          "type": "integer"
+        },
+        "targetEcuId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Exact catalog ECU ID (or new ECU ID) that this upload maps to."
+        },
+        "assignmentMode": {
+          "type": "string",
+          "enum": ["official", "variant"],
+          "description": "Whether this binary overrides/sets the Official Original File for targetEcuId or adds a selectable variant."
+        },
+        "hasBinaryPayload": {
+          "type": "boolean",
+          "description": "True when real compressed binary chunks exist in the chunks subcollection."
+        },
+        "sha256Hex": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "64-char lowercase hex SHA-256 integrity fingerprint of the uncompressed ECU binary."
+        },
+        "compression": {
+          "type": "string",
+          "enum": ["gzip", "raw", "none"],
+          "description": "Compression encoding applied to the stored binary chunks."
+        },
+        "compressedSizeBytes": {
+          "type": "integer",
+          "description": "Total compressed payload byte size across all chunks."
+        },
+        "chunkCount": {
+          "type": "integer",
+          "description": "Number of base64 chunks stored under /live_ecus/{docId}/chunks."
+        },
+        "readTool": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Bench/OBD programmer or source note (e.g. PCMflash, KTAG, Autotuner)."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional calibration notes visible to verified technicians."
+        },
+        "uploadedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the uploader (used solely to finalize unfinalized chunk uploads; no PII)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["verified_users"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "docId",
+        "ecuId",
+        "displayName",
+        "brandId",
+        "fuelType",
+        "manufacturer",
+        "partNumber",
+        "mcu",
+        "softwareVersion",
+        "vehicleLabel",
+        "engineLabel",
+        "fileName",
+        "fileSizeBytes",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "LiveEcuChunk": {
+      "title": "LiveEcuChunk",
+      "description": "Compressed base64 binary chunk stored under a live ECU entry for on-demand verified download.",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9._\\-]+$"
+        },
+        "index": {
+          "type": "integer",
+          "description": "Zero-based sequential chunk index (0..99)."
+        },
+        "totalChunks": {
+          "type": "integer",
+          "description": "Total number of chunks in this binary payload (1..100)."
+        },
+        "data": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 520000,
+          "description": "Base64-encoded compressed binary slice (<= 520 KB)."
+        },
+        "sha256Hex": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "description": "SHA-256 fingerprint of the complete uncompressed ECU binary."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["verified_users"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "docId",
+        "index",
+        "totalChunks",
+        "data",
+        "sha256Hex",
+        "visibility",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/registrations/{userId}": {
+      "schema": { "$ref": "#/entities/CustomerRegistration" },
+      "description": "Customer self-registration requests reviewed exclusively by administrators."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private approved user workspace profile and token wallet."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/TuningProject" },
+      "description": "Synchronized ECU tuning projects owned by an approved user."
+    },
+    "/users/{userId}/projects/{projectId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActionLogEntry" },
+      "description": "Immutable real-time action log entries for a tuning project."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CheckoutOrder" },
+      "description": "Immutable completed checkout and file export token ledger entries."
+    },
+    "/app_releases/{releaseId}": {
+      "schema": { "$ref": "#/entities/AppRelease" },
+      "description": "Admin-published real-time ECU and software update feed visible to all verified users in the same published app."
+    },
+    "/live_ecus/{docId}": {
+      "schema": { "$ref": "#/entities/LiveEcuEntry" },
+      "description": "Admin-published live ECU modules and Original Stock File presets synced directly to all verified users."
+    },
+    "/live_ecus/{docId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/LiveEcuChunk" },
+      "description": "Compressed base64 binary payload chunks fetched on demand by verified users."
+    }
+  }
+}

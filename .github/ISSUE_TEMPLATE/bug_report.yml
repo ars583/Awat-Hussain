@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a calibration, DTC patching, identification, or UI issue.
+labels: ["bug"]
+body:
+  - type: input
+    id: ecu
+    attributes:
+      label: ECU / Software ID
+      placeholder: e.g. DENSO 76F00XX / 89663-06E8200
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Describe the exact workflow and expected vs. actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional context
+      description: Include relevant hex offsets or screenshots. Do NOT attach private credentials or unredacted customer data.
+    validations:
+      required: false

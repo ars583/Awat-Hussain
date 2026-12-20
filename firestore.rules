@@ -1,0 +1,423 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'anasranyea@gmail.com';
+    }
+
+    function isGmailEmail(email) {
+      return email is string &&
+        email.lower().matches('^[a-z0-9._%+\\-]+@(gmail|googlemail)\\.com$');
+    }
+
+    function isVerifiedGmail() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        isGmailEmail(request.auth.token.email);
+    }
+
+    function hasApprovedReg(uid) {
+      return exists(/databases/$(database)/documents/registrations/$(uid)) &&
+        get(/databases/$(database)/documents/registrations/$(uid)).data.status == 'approved';
+    }
+
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+
+    match /registrations/{userId} {
+      allow get: if (isVerifiedGmail() && request.auth.uid == userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        request.resource.data.size() == 13 &&
+        request.resource.data.keys().hasOnly([
+          'uid', 'email', 'fullName', 'workshopName', 'phone', 'country',
+          'note', 'status', 'adminNote', 'startingTokens', 'reviewedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.uid == userId &&
+        request.resource.data.email.lower() == request.auth.token.email.lower() &&
+        isGmailEmail(request.resource.data.email) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.adminNote == '' &&
+        request.resource.data.startingTokens == 0 &&
+        request.resource.data.reviewedBy == '' &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+
+      allow update: if resource != null &&
+        request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.email == resource.data.email &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.status in ['pending', 'approved', 'rejected', 'suspended'] && (
+          isAdmin() ||
+          (isVerifiedGmail() &&
+           request.auth.uid == userId &&
+           resource.data.status in ['pending', 'rejected'] &&
+           request.resource.data.status == 'pending' &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'fullName', 'workshopName', 'phone', 'country', 'note', 'status', 'updatedAt'
+           ]))
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId)
+      );
+      allow list: if isAdmin();
+
+      allow create: if request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.resource.data.uid == userId &&
+        request.resource.data.tokens is number &&
+        request.resource.data.tokens >= 0 &&
+        request.resource.data.tokens <= 100 &&
+        request.resource.data.plan in ['standard', 'pro'] &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time && (
+          isAdmin() ||
+          (isVerifiedGmail() && request.auth.uid == userId && hasApprovedReg(userId))
+        );
+
+      allow update: if resource != null &&
+        request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.resource.data.uid == userId &&
+        request.resource.data.tokens is number &&
+        request.resource.data.tokens >= 0 &&
+        request.resource.data.tokens <= 1000000 &&
+        request.resource.data.plan in ['standard', 'pro'] &&
+        request.resource.data.updatedAt == request.time && (
+          isAdmin() ||
+          (isVerifiedGmail() &&
+           request.auth.uid == userId &&
+           request.resource.data.get('adminGranted', false) == resource.data.get('adminGranted', false) &&
+           (!('tokens' in resource.data) || request.resource.data.tokens <= resource.data.tokens) &&
+           hasApprovedReg(userId))
+        );
+
+      allow delete: if false;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId) &&
+        (resource == null || !('ownerId' in resource.data) || resource.data.ownerId == userId)
+      );
+
+      allow list: if isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId) &&
+        resource.data.ownerId == userId
+      );
+
+      allow create: if (isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId)
+      )) &&
+        request.resource.data.ownerId == userId &&
+        request.resource.data.fuelType in ['PETROL', 'DIESEL'] &&
+        request.resource.data.activeSolutions is list && request.resource.data.activeSolutions.size() <= 18 &&
+        request.resource.data.disabledDtcs is list && request.resource.data.disabledDtcs.size() <= 250 &&
+        request.resource.data.checksumStatus in ['correct', 'incorrect'] &&
+        (!('checksumMode' in request.resource.data) || request.resource.data.checksumMode in ['native', 'professional_ext']) &&
+        request.resource.data.status in ['draft', 'saved', 'archived'] &&
+        (request.resource.data.status != 'saved' || request.resource.data.checksumStatus == 'correct' || request.resource.data.get('checksumMode', '') == 'professional_ext') &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+
+      allow update: if resource != null && (isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId)
+      )) &&
+        (!('ownerId' in resource.data) || request.resource.data.ownerId == resource.data.ownerId) &&
+        request.resource.data.ownerId == userId &&
+        request.resource.data.activeSolutions is list && request.resource.data.activeSolutions.size() <= 18 &&
+        request.resource.data.disabledDtcs is list && request.resource.data.disabledDtcs.size() <= 250 &&
+        request.resource.data.checksumStatus in ['correct', 'incorrect'] &&
+        (!('checksumMode' in request.resource.data) || request.resource.data.checksumMode in ['native', 'professional_ext']) &&
+        request.resource.data.status in ['draft', 'saved', 'archived'] &&
+        (request.resource.data.status != 'saved' || request.resource.data.checksumStatus == 'correct' || request.resource.data.get('checksumMode', '') == 'professional_ext') &&
+        request.resource.data.updatedAt == request.time;
+
+      allow delete: if (isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId)
+      )) &&
+        (resource == null || !('ownerId' in resource.data) || resource.data.ownerId == userId);
+    }
+
+    match /users/{userId}/projects/{projectId}/logs/{logId} {
+      allow get: if isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId) &&
+        (resource == null || !('ownerId' in resource.data) || resource.data.ownerId == userId)
+      );
+
+      allow list: if isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId) &&
+        resource.data.ownerId == userId &&
+        resource.data.projectId == projectId
+      );
+
+      allow create: if (isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId)
+      )) &&
+        request.resource.data.ownerId == userId &&
+        request.resource.data.projectId == projectId &&
+        request.resource.data.category in ['file', 'tune', 'solution', 'dtc', 'checksum', 'checkout'] &&
+        request.resource.data.createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if (isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId)
+      )) &&
+        (resource == null || !('ownerId' in resource.data) || resource.data.ownerId == userId);
+    }
+
+    match /users/{userId}/orders/{orderId} {
+      allow get: if isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId) &&
+        (resource == null || !('ownerId' in resource.data) || resource.data.ownerId == userId)
+      );
+
+      allow list: if isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId) &&
+        resource.data.ownerId == userId
+      );
+
+      allow create: if (isAdmin() || (
+        isVerifiedGmail() &&
+        request.auth.uid == userId &&
+        hasApprovedReg(userId)
+      )) &&
+        request.resource.data.ownerId == userId &&
+        request.resource.data.orderType in ['export', 'pro_upgrade', 'token_pack'] &&
+        request.resource.data.status == 'completed' &&
+        request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    match /app_releases/{releaseId} {
+      allow get: if isAdmin() || (
+        isVerifiedGmail() &&
+        hasApprovedReg(request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isVerifiedGmail() &&
+        hasApprovedReg(request.auth.uid) &&
+        resource.data.visibility == 'verified_users'
+      );
+
+      allow create: if isAdmin() &&
+        request.resource.data.size() == 13 &&
+        request.resource.data.keys().hasOnly([
+          'releaseId', 'version', 'title', 'summary', 'brand', 'ecu',
+          'partNumbers', 'fileSize', 'fileName', 'ecuId', 'publishedBy',
+          'visibility', 'publishedAt'
+        ]) &&
+        request.resource.data.releaseId == releaseId &&
+        request.resource.data.visibility == 'verified_users' &&
+        request.resource.data.publishedAt == request.time;
+
+      allow update: if resource != null &&
+        isAdmin() &&
+        request.resource.data.releaseId == resource.data.releaseId &&
+        request.resource.data.visibility == 'verified_users' &&
+        request.resource.data.publishedAt == resource.data.publishedAt;
+
+      allow delete: if resource != null && isAdmin();
+    }
+
+    function isValidLiveId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9._\\-]+$');
+    }
+
+    function isValidLiveEcu(data, docId) {
+      return data.keys().hasAll([
+          'docId', 'ecuId', 'displayName', 'brandId', 'fuelType',
+          'manufacturer', 'partNumber', 'mcu', 'softwareVersion',
+          'vehicleLabel', 'engineLabel', 'fileName', 'fileSizeBytes',
+          'visibility', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'docId', 'ecuId', 'displayName', 'brandId', 'fuelType',
+          'manufacturer', 'partNumber', 'mcu', 'softwareVersion',
+          'vehicleLabel', 'engineLabel', 'fileName', 'fileSizeBytes',
+          'targetEcuId', 'assignmentMode', 'hasBinaryPayload', 'sha256Hex',
+          'compression', 'compressedSizeBytes', 'chunkCount', 'readTool',
+          'notes', 'uploadedByUid', 'visibility', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidLiveId(docId) &&
+        data.docId is string && data.docId == docId && data.docId.size() >= 1 && data.docId.size() <= 128 &&
+        data.ecuId is string && data.ecuId.size() >= 1 && data.ecuId.size() <= 64 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.brandId is string && data.brandId.size() >= 1 && data.brandId.size() <= 32 &&
+        data.fuelType in ['PETROL', 'DIESEL'] &&
+        data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 64 &&
+        data.partNumber is string && data.partNumber.size() >= 1 && data.partNumber.size() <= 120 &&
+        data.mcu is string && data.mcu.size() >= 1 && data.mcu.size() <= 80 &&
+        data.softwareVersion is string && data.softwareVersion.size() >= 1 && data.softwareVersion.size() <= 120 &&
+        data.vehicleLabel is string && data.vehicleLabel.size() >= 1 && data.vehicleLabel.size() <= 160 &&
+        data.engineLabel is string && data.engineLabel.size() >= 1 && data.engineLabel.size() <= 160 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+        data.fileSizeBytes is number && data.fileSizeBytes >= 64 && data.fileSizeBytes <= 33554432 &&
+        data.visibility == 'verified_users' &&
+        (!('targetEcuId' in data) || (data.targetEcuId is string && data.targetEcuId.size() >= 1 && data.targetEcuId.size() <= 64)) &&
+        (!('assignmentMode' in data) || (data.assignmentMode in ['official', 'variant'])) &&
+        (!('hasBinaryPayload' in data) || (data.hasBinaryPayload is bool)) &&
+        (!('sha256Hex' in data) || (data.sha256Hex is string && data.sha256Hex.size() <= 64)) &&
+        (!('compression' in data) || (data.compression in ['gzip', 'raw', 'none'])) &&
+        (!('compressedSizeBytes' in data) || (data.compressedSizeBytes is number && data.compressedSizeBytes >= 0 && data.compressedSizeBytes <= 33554432)) &&
+        (!('chunkCount' in data) || (data.chunkCount is number && data.chunkCount >= 0 && data.chunkCount <= 100)) &&
+        (!('readTool' in data) || (data.readTool is string && data.readTool.size() <= 80)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+        (!('uploadedByUid' in data) || (data.uploadedByUid is string && data.uploadedByUid.size() >= 1 && data.uploadedByUid.size() <= 128 && data.uploadedByUid.matches('^[a-zA-Z0-9_\\-]+$')));
+    }
+
+    function isValidLiveEcuChunk(data, docId) {
+      return data.keys().hasAll([
+          'docId', 'index', 'totalChunks', 'data', 'sha256Hex', 'visibility', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'docId', 'index', 'totalChunks', 'data', 'sha256Hex', 'visibility', 'createdAt'
+        ]) &&
+        isValidLiveId(docId) &&
+        data.docId is string && data.docId == docId && data.docId.size() >= 1 && data.docId.size() <= 128 &&
+        data.index is number && data.index >= 0 && data.index < 100 &&
+        data.totalChunks is number && data.totalChunks >= 1 && data.totalChunks <= 100 &&
+        data.index < data.totalChunks &&
+        data.data is string && data.data.size() >= 1 && data.data.size() <= 520000 &&
+        data.sha256Hex is string && data.sha256Hex.size() == 64 &&
+        data.visibility == 'verified_users';
+    }
+
+    match /live_ecus/{docId} {
+      allow get: if isAdmin() || (
+        isVerifiedGmail() &&
+        hasApprovedReg(request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isVerifiedGmail() &&
+        hasApprovedReg(request.auth.uid) &&
+        resource.data.visibility == 'verified_users'
+      );
+
+      allow create: if isValidLiveEcu(request.resource.data, docId) &&
+        request.resource.data.createdAt == request.time &&
+        (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time) && (
+          isAdmin() || (
+            isVerifiedGmail() &&
+            hasApprovedReg(request.auth.uid) &&
+            docId.matches('^orig-[a-f0-9]{24}$') &&
+            request.resource.data.assignmentMode == 'variant' &&
+            request.resource.data.hasBinaryPayload == false &&
+            request.resource.data.chunkCount == 0 &&
+            'uploadedByUid' in request.resource.data &&
+            request.resource.data.uploadedByUid == request.auth.uid &&
+            'sha256Hex' in request.resource.data &&
+            request.resource.data.sha256Hex.size() == 64
+          )
+        );
+
+      allow update: if resource != null &&
+        isValidLiveEcu(request.resource.data, docId) &&
+        request.resource.data.docId == resource.data.docId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time) && (
+          (isAdmin() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'ecuId', 'displayName', 'brandId', 'fuelType', 'manufacturer',
+              'partNumber', 'mcu', 'softwareVersion', 'vehicleLabel', 'engineLabel',
+              'fileName', 'fileSizeBytes', 'targetEcuId', 'assignmentMode',
+              'hasBinaryPayload', 'sha256Hex', 'compression', 'compressedSizeBytes',
+              'chunkCount', 'readTool', 'notes', 'uploadedByUid', 'updatedAt'
+            ])) ||
+          (isVerifiedGmail() &&
+            hasApprovedReg(request.auth.uid) &&
+            docId.matches('^orig-[a-f0-9]{24}$') &&
+            'uploadedByUid' in resource.data &&
+            resource.data.uploadedByUid == request.auth.uid &&
+            resource.data.hasBinaryPayload == false &&
+            request.resource.data.hasBinaryPayload == true &&
+            request.resource.data.chunkCount is number &&
+            request.resource.data.chunkCount >= 1 &&
+            request.resource.data.chunkCount <= 100 &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'hasBinaryPayload', 'chunkCount', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if resource != null && isAdmin();
+
+      match /chunks/{chunkId} {
+        allow get: if isAdmin() || (
+          isVerifiedGmail() &&
+          hasApprovedReg(request.auth.uid)
+        );
+        allow list: if isAdmin() || (
+          isVerifiedGmail() &&
+          hasApprovedReg(request.auth.uid) &&
+          resource.data.visibility == 'verified_users' &&
+          resource.data.docId == docId
+        );
+
+        allow create: if isValidLiveId(chunkId) &&
+          isValidLiveEcuChunk(request.resource.data, docId) &&
+          request.resource.data.createdAt == request.time &&
+          exists(/databases/$(database)/documents/live_ecus/$(docId)) && (
+            isAdmin() || (
+              isVerifiedGmail() &&
+              hasApprovedReg(request.auth.uid) &&
+              docId.matches('^orig-[a-f0-9]{24}$') &&
+              get(/databases/$(database)/documents/live_ecus/$(docId)).data.uploadedByUid == request.auth.uid &&
+              get(/databases/$(database)/documents/live_ecus/$(docId)).data.hasBinaryPayload == false &&
+              get(/databases/$(database)/documents/live_ecus/$(docId)).data.sha256Hex == request.resource.data.sha256Hex
+            )
+          );
+
+        allow update: if false;
+
+        allow delete: if resource != null && isAdmin();
+      }
+    }
+  }
+}

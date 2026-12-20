@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-arabic: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    min-height: 100%;
+    font-family: var(--font-sans);
+  }
+  body,
+  #root {
+    min-height: 100%;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Custom sleek scrollbars for dark sidebar and action log */
+.ztune-scroll-dark::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.ztune-scroll-dark::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ztune-scroll-dark::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+.ztune-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: rgba(249, 115, 22, 0.45);
+}
+
+.ztune-scroll-light::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.ztune-scroll-light::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ztune-scroll-light::-webkit-scrollbar-thumb {
+  background: rgba(15, 17, 21, 0.12);
+  border-radius: 9999px;
+}
+.ztune-scroll-light::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 17, 21, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

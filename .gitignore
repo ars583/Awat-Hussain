@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+dev-dist/
+coverage/
+.aistudio/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+*.log
+.env*
+!.env.example
+.vscode/*
+!.vscode/extensions.json
+.idea/
+

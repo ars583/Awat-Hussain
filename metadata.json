@@ -1,0 +1,8 @@
+{
+  "name": "ZTune v2.2 — ECU Tuning & Checksum Suite",
+  "description": "Professional automotive ECU tuning, custom calibration, solution toggles, DTC trouble code manager, and multi-block checksum verification with real-time Firebase synchronization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "version": "2.4.2",
+  "releasedAt": "2026-12-14",
+  "title": "Toyota Denso Gen1–Gen4 & Bosch Classification + 392-ECU Catalog Sync",
+  "summary": "Organized all 52 Toyota/Lexus ECU definitions across Gen1 NEC 76F00XX, Gen2 76F0196/0199/0219, Gen3/Gen4 RH850 P5-UDS, and Bosch EDC17CP07/CP37/ME7.9.5 with multi-brand auto-detection and zero pre-loaded binary files.",
+  "ecuCount": 392,
+  "originalFileCount": 0,
+  "highlights": [
+    {
+      "id": "toyota-89663-07351-d76f0219f1",
+      "brand": "Toyota / Lexus",
+      "ecu": "DENSO 89663-07351 (Gen2 D76F0219F1)",
+      "partNumbers": "SW 89663-07351 · HW 89661-07351 · Renesas D76F0219F1",
+      "fileSize": "2 MB (2,097,152 bytes)",
+      "fileName": "",
+      "ecuId": "DENSO 89663-07351",
+      "presetId": "",
+      "description": "Toyota Denso Gen2 89663-07351 (Renesas D76F0219F1 2048 KB flash) with internal 30735100 dump recognition, checksum verification, and full calibration/DTC support."
+    },
+    {
+      "id": "toyota-camry-xv70-0x700",
+      "brand": "Toyota / Lexus",
+      "ecu": "DENSO A25A 89661-0X700 (Gen3 RH850)",
+      "partNumbers": "89661-0X700 · SW 89663-0X700 · Renesas R7F701202 / R7F701216",
+      "fileSize": "4 MB (4,194,304 bytes)",
+      "fileName": "",
+      "ecuId": "DENSO A25A 89661-0X700",
+      "presetId": "",
+      "description": "2020–2024 Toyota Camry (XV70) 2.5L A25A-FKS / A25A-FXS Dynamic Force petrol & hybrid binary auto-recognition and checksum verification."
+    },
+    {
+      "id": "toyota-denso-fleet-files",
+      "brand": "Toyota / Lexus",
+      "ecu": "1GD-FTV 89663-FA310 · 1VD-FTV · 1GR-FE · 2ZR-FXE · 3UR-FE · 1ZZ-FE",
+      "partNumbers": "89661-60F60 · 89661-60L70 · 89661-47480 · 89661-0CF80 · 89663-FA310",
+      "fileSize": "512 KB – 4 MB",
+      "fileName": "",
+      "ecuId": "DENSO 1GD R7F701202",
+      "presetId": "",
+      "description": "Expanded Toyota Denso NEC & RH850 ECU recognition definitions across Hilux, Prado, Land Cruiser 200, Prius, and Corolla."
+    },
+    {
+      "id": "bmw-62-modules-14-files",
+      "brand": "BMW",
+      "ecu": "MEVD17.2.x · MG1CS003/024/201 · MSD80/81 · MSS54/60 · EDC17 · MD1 · ZF 8HP",
+      "partNumbers": "0261S08415 · 0261S15638 · 0261S18524 · 0281019892 · 0281034684 · GS8.45",
+      "fileSize": "512 KB – 8 MB",
+      "fileName": "",
+      "ecuId": "MG1CS003",
+      "presetId": "",
+      "description": "Full 62-module BMW ECU & TCU recognition engine across F-series, G-series, and E9x/E46 M3 (N20/N54/N55/B48/B58/S63/N47/N57/B57)."
+    }
+  ],
+  "releaseHistory": [
+    {
+      "version": "2.4.2",
+      "releasedAt": "2026-12-14",
+      "title": "Toyota Denso Gen1–Gen4 & Bosch Classification + Full Catalog Parity",
+      "summary": "Verified 100% Toyota binary recognition across Gen1 NEC 76F00XX, Gen2 D76F0219F1/76F0199, Gen3/Gen4 RH850 (V35A-FTS, M20A-FKS, T24A-FTS, A25A, 1GD/2GD), and Bosch EDC17CP07/CP37/ME7.9.5 with zero part-number overlaps.",
+      "items": [
+        {
+          "id": "toyota-gen1-gen4-classified",
+          "brand": "Toyota / Lexus",
+          "ecu": "Gen1 76F00XX · Gen2 D76F0219F1 · Gen3/Gen4 RH850 · Bosch EDC17CP07/CP37/ME7.9.5",
+          "partNumbers": "89661-06R40 · 89663-07351 · 89663-FA310 · 89663-60Z10 · 0281016418 · 0281018550",
+          "fileSize": "512 KB – 4 MB",
+          "fileName": "",
+          "ecuId": "DENSO V35A-FTS",
+          "presetId": "",
+          "description": "Every Toyota/Lexus Denso & Bosch ECU definition is classified by generation/family, detects accurately without unknown fallback, and links cleanly to verified part numbers."
+        }
+      ]
+    },
+    {
+      "version": "2.4.1",
+      "releasedAt": "2026-12-13",
+      "title": "Toyota 89663-07351 (D76F0219F1 2048 KB Flash)",
+      "summary": "Added Toyota Denso Gen2 89663-07351 (Renesas D76F0219F1, 2 MB / 2048 KB flash) recognition & calibration support.",
+      "items": [
+        {
+          "id": "toyota-89663-07351-d76f0219f1",
+          "brand": "Toyota / Lexus",
+          "ecu": "DENSO 89663-07351 (Gen2 D76F0219F1)",
+          "partNumbers": "SW 89663-07351 · HW 89661-07351 · Renesas D76F0219F1",
+          "fileSize": "2 MB (2,097,152 bytes)",
+          "fileName": "",
+          "ecuId": "DENSO 89663-07351",
+          "presetId": "",
+          "description": "Toyota Denso Gen2 89663-07351 (Renesas D76F0219F1 2048 KB flash) with internal 30735100 dump recognition."
+        }
+      ]
+    },
+    {
+      "version": "2.4.0",
+      "releasedAt": "2026-12-12",
+      "title": "2020–2024 Toyota Camry XV70 A25A (89661-0X700)",
+      "summary": "Added Toyota Camry XV70 A25A-FKS / A25A-FXS 89661-0X700 (Renesas R7F701202 / R7F701216 RH850, 4 MB) binary auto-detection.",
+      "items": [
+        {
+          "id": "toyota-camry-xv70-0x700",
+          "brand": "Toyota / Lexus",
+          "ecu": "DENSO A25A 89661-0X700 (Gen3 RH850)",
+          "partNumbers": "89661-0X700 · SW 89663-0X700 · Renesas R7F701202 / R7F701216",
+          "fileSize": "4 MB (4,194,304 bytes)",
+          "fileName": "",
+          "ecuId": "DENSO A25A 89661-0X700",
+          "presetId": "",
+          "description": "Full Dynamic Force 2.5L petrol & hybrid support with checksum guard, DTC removal, and Stage 1/VMAX options."
+        }
+      ]
+    },
+    {
+      "version": "2.3.0",
+      "releasedAt": "2026-12-11",
+      "title": "BMW 62-Module ECU/TCU Recognition",
+      "summary": "Expanded BMW coverage to 62 Bosch/Continental/Siemens ECU and ZF 8HP TCU modules with verified hardware part numbers and MCU specs.",
+      "items": [
+        {
+          "id": "bmw-62-modules-14-files",
+          "brand": "BMW",
+          "ecu": "MEVD17.2.x · MG1CS003/024/201 · MSD80/81 · MSS54/60 · EDC17 · MD1 · ZF 8HP",
+          "partNumbers": "0261S08415 · 0261S15638 · 0261S18524 · 0281019892 · 0281034684 · GS8.45",
+          "fileSize": "512 KB – 8 MB",
+          "fileName": "",
+          "ecuId": "MG1CS003",
+          "presetId": "",
+          "description": "Correct binary size fingerprinting across F-series, G-series, and E-series petrol, diesel, M-car, and 8HP TCU dumps."
+        }
+      ]
+    },
+    {
+      "version": "2.2.0",
+      "releasedAt": "2026-12-10",
+      "title": "Toyota Denso Fleet, Jeep Wrangler EDC17CP27, Ford & PSA",
+      "summary": "Added Toyota 1GD-FTV / 1VD-FTV / 1GR-FE / 2ZR-FXE / 3UR-FE / 1ZZ-FE, Jeep Wrangler JK 2.8 CRD EDC17CP27, Ford EMS2204/2510, and Peugeot/Citroen MED17.4.4 module definitions.",
+      "items": [
+        {
+          "id": "toyota-denso-fleet-files",
+          "brand": "Toyota / Lexus",
+          "ecu": "1GD-FTV 89663-FA310 · 1VD-FTV · 1GR-FE · 2ZR-FXE · 3UR-FE · 1ZZ-FE",
+          "partNumbers": "89661-60F60 · 89661-60L70 · 89661-47480 · 89661-0CF80 · 89663-FA310",
+          "fileSize": "512 KB – 4 MB",
+          "fileName": "",
+          "ecuId": "DENSO 1GD R7F701202",
+          "presetId": "",
+          "description": "Added Hilux, Prado, Land Cruiser 200, Prius, and Corolla Denso NEC & RH850 ECU recognition definitions."
+        },
+        {
+          "id": "jeep-ford-psa-files",
+          "brand": "Jeep · Ford · Peugeot/Citroen",
+          "ecu": "EDC17CP27 (Wrangler JK) · EMS2204 / EMS2510 · MED17.4.4",
+          "partNumbers": "68048095AI / 513427 · BV61-12A650 · F1FA-12A650 · 0261S10654",
+          "fileSize": "2 MB – 4 MB",
+          "fileName": "",
+          "ecuId": "EDC17CP27",
+          "presetId": "",
+          "description": "Added Wrangler JK 2.8 CRD EDC17CP27, Ford EcoBoost/Duratec EMS2xxx, and PSA 1.6 THP MED17.4.4 ECU profiles."
+        }
+      ]
+    },
+    {
+      "version": "2.1.129",
+      "releasedAt": "2026-12-08",
+      "title": "PSA SID807, GM Delco E83/E98, Isuzu 4JJ1 & Bosch EDC17CP14",
+      "summary": "Core 300+ ECU catalog with Kia/Hyundai MEDG17.9.8 & EDC17CP14, PSA SID807EVO, Opel/Chevrolet Delco E39/E78/E80/E83/E98, and Isuzu Transtron 4JJ1/4JK1.",
+      "items": [
+        {
+          "id": "core-v2-1-129",
+          "brand": "Kia/Hyundai · Opel/GM · Peugeot · Isuzu",
+          "ecu": "MEDG17.9.8 · EDC17CP14 · SID807 · Delco E83/E98 · Transtron 4JJ1",
+          "partNumbers": "39110-2B000 · 0281016278 · S180075002 · 12654173 · 898245-3150",
+          "fileSize": "1.5 MB – 4 MB",
+          "fileName": "",
+          "ecuId": "MEDG17.9.8",
+          "presetId": "",
+          "description": "18 one-click Automatic Map solutions, full DTC switchboard, and real-time multi-block ROM checksum verifier."
+        }
+      ]
+    }
+  ]
+}
